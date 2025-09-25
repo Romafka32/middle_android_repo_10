@@ -3,14 +3,13 @@ package ru.yandex.buggyweatherapp.viewmodel
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import ru.yandex.buggyweatherapp.WeatherApplication
 import ru.yandex.buggyweatherapp.model.Location
 import ru.yandex.buggyweatherapp.model.WeatherData
 import ru.yandex.buggyweatherapp.repository.LocationRepository
@@ -18,24 +17,20 @@ import ru.yandex.buggyweatherapp.repository.WeatherRepository
 import ru.yandex.buggyweatherapp.utils.ImageLoader
 import java.util.Timer
 import java.util.TimerTask
+import javax.inject.Inject
 
-class WeatherViewModel : ViewModel() {
-    
-    
-    private lateinit var activityContext: Context
-    
-    
-    private val weatherRepository = WeatherRepository()
-    private val locationRepository by lazy { 
-        LocationRepository(activityContext)
-    }
-    
-    
-    val weatherData = MutableLiveData<WeatherData>()
-    val currentLocation = MutableLiveData<Location>()
+
+@HiltViewModel
+class WeatherViewModel @Inject constructor(
+    private val locationRepository: LocationRepository,
+    private val weatherRepository: WeatherRepository
+) : ViewModel() {
+
+    val weatherData = MutableLiveData<WeatherData?>()
+    val currentLocation = MutableLiveData<Location?>()
     val isLoading = MutableLiveData<Boolean>()
-    val error = MutableLiveData<String>()
-    val cityName = MutableLiveData<String>()
+    val error = MutableLiveData<String?>()
+    val cityName = MutableLiveData<String?>()
     
     
     private val coroutineScope = CoroutineScope(Dispatchers.Main + Job())
@@ -45,10 +40,7 @@ class WeatherViewModel : ViewModel() {
     
     
     fun initialize(context: Context) {
-        this.activityContext = context
         fetchCurrentLocationWeather()
-        
-        
         startAutoRefresh()
     }
     
@@ -74,8 +66,8 @@ class WeatherViewModel : ViewModel() {
     }
     
     fun getWeatherForLocation(location: Location) {
-        isLoading.value = true
-        error.value = null
+        isLoading.postValue(true)
+        error.postValue(null)
         
         weatherRepository.getWeatherData(location) { data, exception ->
             
@@ -131,7 +123,7 @@ class WeatherViewModel : ViewModel() {
     
     private fun startAutoRefresh() {
         refreshTimer = Timer()
-        refreshTimer?.scheduleAtFixedRate(object : TimerTask() {
+        refreshTimer?.schedule(object : TimerTask() {
             override fun run() {
                 currentLocation.value?.let { location ->
                     getWeatherForLocation(location)
@@ -143,7 +135,7 @@ class WeatherViewModel : ViewModel() {
     
     fun toggleFavorite() {
         weatherData.value?.let {
-            it.isFavorite = !it.isFavorite
+            it.copy(isFavorite = !it.isFavorite)
             
             weatherData.value = it
         }

@@ -14,19 +14,6 @@ class LocationTracker private constructor(
     
     private val context: Context
 ) {
-    
-    companion object {
-        @Volatile
-        private var instance: LocationTracker? = null
-        
-        fun getInstance(context: Context): LocationTracker {
-            return instance ?: synchronized(this) {
-                instance ?: LocationTracker(context).also { instance = it }
-            }
-        }
-    }
-    
-    
     private val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     
     
@@ -85,6 +72,15 @@ class LocationTracker private constructor(
             }
         }
     }
-    
-    
+
+    companion object {
+        @Volatile
+        private var instance: LocationTracker? = null
+
+        fun getInstance(context: Context): LocationTracker {
+            return instance ?: synchronized(this) {
+                instance ?: LocationTracker(context).also { instance = it }
+            }
+        }
+    }
 }
